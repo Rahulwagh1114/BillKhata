@@ -16,7 +16,7 @@ import productRoutes from "./routes/productRoute.js";
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "bill-khata-murex.vercel.app",
+  "https://bill-khata-murex.vercel.app",
 ];
 
 app.use(
