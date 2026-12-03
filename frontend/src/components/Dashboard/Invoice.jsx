@@ -2,14 +2,8 @@ import { useState } from "react";
 import api from "../../api";
 import "./Invoice.css";
 import { useLocation } from "react-router-dom";
+import { useEffect } from "react";
 
-const productOptions = [
-  { value: "pant", label: "Pant" },
-  { value: "shirt", label: "Shirt" },
-  { value: "t-shirt", label: "T-Shirt" },
-  { value: "night-pant", label: "Night-pant" },
-  { value: "kurta-paijama", label: "Kurta & Paijama" },
-];
 
 const createRow = () => ({
   id: Date.now() + Math.random(),
@@ -39,6 +33,7 @@ const formatDate = (dateString) =>
 function Invoice() {
   const location=useLocation();
   const selected=location.state?.customer ;
+  const [allProducts,setAllProducts]=useState([]);
 
   const [customer, setCustomer] = useState({
   name: selected?.name || "",
@@ -54,6 +49,25 @@ function Invoice() {
   const [loading, setLoading] = useState(false);
 
   const today = getToday();
+
+  useEffect(()=>{
+    const AllProducts=async()=>{
+     try{
+       const response= await api.get("/products");
+       setAllProducts(response.data.allProducts || []);
+     }catch(error){
+      console.log(error);
+     }
+    }
+    AllProducts();
+  },[]);
+
+   const productOptions=allProducts.map((product)=>({
+     value:product.productName,
+     label:product.productName
+   })
+  );
+
 
   const handleCustomerChange = (e) => {
     const { id, value } = e.target;
@@ -154,7 +168,7 @@ function Invoice() {
   };
 
   // Backend me invoice save karta hai
-  const saveInvoice = async () => {
+  const saveInvoice = async (sendWhatsApp = false) => {
     const payload = {
       customerId: selected?.id || null, 
       name: customer.name,
@@ -173,6 +187,7 @@ function Invoice() {
       amountPaid: paidValue,
       dueDate: needsDueDate ? dueDate : null,
       notes,
+      sendWhatsApp
     };
 
     const { data } = await api.post("/invoice/create", payload);
@@ -195,62 +210,25 @@ function Invoice() {
   };
 
   const handleWhatsApp = async () => {
-    if (loading || !validate()) return;
+  if (loading || !validate()) return;
+  setLoading(true);
 
-    const digits = customer.mobile.replace(/\D/g, "");
-    if (digits.length < 10) {
-      alert("Please enter a valid mobile number.");
-      return;
+  try {
+    const data = await saveInvoice(true);
+
+    if (data.whatsapp?.sent) {
+      alert("Invoice saved and sent on WhatsApp.");
+    } else {
+      alert(`Invoice saved, but WhatsApp failed: ${data.whatsapp?.error || "unknown error"}`);
     }
-
-    // add India country code if only 10 digits are entered
-    const phone = digits.length === 10 ? `91${digits}` : digits;
-
-    const itemLines = rows
-      .filter((row) => row.product)
-      .map((row) => `- ${row.product} x ${row.qty} = ${formatRupees(row.amount)}`)
-      .join("\n");
-
-    let paymentLines = `Status: ${paymentStatus}\n`;
-
-    if (paymentStatus === "partial") {
-      paymentLines +=
-        `Paid: ${formatRupees(paidValue)}\n` +
-        `Balance: ${formatRupees(balance)}\n` +
-        `Due Date: ${formatDate(dueDate)}\n`;
-    }
-
-    if (paymentStatus === "unpaid") {
-      paymentLines += `Due Date: ${formatDate(dueDate)}\n`;
-    }
-
-    const message =
-      `Hello ${customer.name},\n` +
-      `Thank you for your purchase.\n\n` +
-      `${itemLines}\n\n` +
-      `Subtotal: ${formatRupees(subtotal)}\n` +
-      `Discount: ${formatRupees(discountValue)}\n` +
-      `Total: ${formatRupees(total)}\n` +
-      `${paymentLines}\n` +
-      `Thank you!`;
-
-    // click ke waqt hi tab kholo, warna async ke baad browser popup block kar deta hai
-    const win = window.open("", "_blank");
-    setLoading(true);
-
-    try {
-      await saveInvoice();
-      if (win) {
-        win.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-      }
-      resetForm();
-    } catch (error) {
-      if (win) win.close();
-      alert(error.response?.data?.message || "Could not create invoice");
-    } finally {
-      setLoading(false);
-    }
-  };
+    resetForm();
+  } catch (error) {
+    alert(error.response?.data?.error || "Could not create invoice");
+  } finally {
+    setLoading(false);
+  }
+};
+  
 
   return (
     <div className="invoiceDiv">

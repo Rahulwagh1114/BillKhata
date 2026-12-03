@@ -88,12 +88,12 @@ function Products() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.name.trim()) return setError("Product name is required.");
+    if (!form.productName.trim()) return setError("Product name is required.");
     if (!(Number(form.rate) > 0)) return setError("Please enter a valid rate.");
 
     // field names match the backend schema
     const cleaned = {
-      productName: form.name.trim(),
+      productName: form.productName.trim(),
       category: form.category.trim(),
       unit: form.unit,
       rate: Number(form.rate),
@@ -173,7 +173,7 @@ function Products() {
               </tr>
             ) : (
               filtered.map((p, index) => (
-                <tr key={p.id}>
+                <tr key={p._id}>
                   <td>{index + 1}</td>
                   <td className="prName">{p.productName}</td>
                   <td>{p.category || "-"}</td>
@@ -190,7 +190,7 @@ function Products() {
                       type="button"
                       className="prIconBtn edit"
                       title="Edit"
-                      aria-label={`Edit ${p.name}`}
+                      aria-label={`Edit ${p.productName}`}
                       onClick={() => openEdit(p)}
                     >
                       <i className="fa-regular fa-pen-to-square"></i>
@@ -199,7 +199,7 @@ function Products() {
                       type="button"
                       className="prIconBtn delete"
                       title="Delete"
-                      aria-label={`Delete ${p.name}`}
+                      aria-label={`Delete ${p.productName}`}
                       onClick={() => handleDelete(p)}
                     >
                       <i className="fa-regular fa-trash-can"></i>
@@ -232,8 +232,8 @@ function Products() {
                 <label htmlFor="name">Product Name *</label>
                 <input
                   type="text"
-                  id="name"
-                  name="name"
+                   id="productName"
+                   name="productName"
                   placeholder="Enter product name"
                   value={form.productName}
                   onChange={handleChange}

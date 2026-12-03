@@ -12,12 +12,13 @@
   font-size: 1.6rem;
   font-weight: 700;
   color: #141b5a;
-  margin: 16px;
+  margin-bottom:15px;
 }
 .customerLedgerDiv .searchBox1{
      position: relative;
   width: 100%;
   max-width: 360px;
+  margin-bottom:20px ;
 }
 .searchIcon {
   position: absolute;

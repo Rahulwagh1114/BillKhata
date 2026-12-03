@@ -57,6 +57,7 @@ useEffect(() => {
 
   return (
     <div className="customerLedgerDiv">
+         <h1>Customer Ledger</h1>
       <div className="searchBox1">
         <i className="fa-solid fa-magnifying-glass searchIcon"></i>
         <input
@@ -67,7 +68,6 @@ useEffect(() => {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      <h1>Customer Ledger</h1>
 
       <div className="customerLedgerIcon">
         <div className="ledgerIcon">
