@@ -56,7 +56,7 @@ function InvoicesAll(){
     invoices.map((inv) => (
       <tr key={inv._id}>
         <td>{new Date(inv.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
-        <td>INV-{inv._id.slice(-6).toUpperCase()}</td>
+        <td style={{color:"blue"}}>INV-{inv._id.slice(-6).toUpperCase()}</td>
         <td>₹{inv.totalAmount.toLocaleString("en-IN")}</td>
         <td>₹{inv.dueAmount.toLocaleString("en-IN")}</td>
       <td>

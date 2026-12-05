@@ -78,7 +78,7 @@
 .InvoicesAllTableDiv {
     margin-top: 20px;
   width: 100%;
-   max-height: calc(100vh - 260px); /* table ki max height, screen ke hisaab se */
+   max-height: calc(100vh - 200px); /* table ki max height, screen ke hisaab se */
   overflow: auto;
   background: #ffffff;
   border: 1px solid #eef0fa;
@@ -91,6 +91,7 @@
   width: 100%;
   min-width: 720px;
   border-collapse: collapse;
+  
 }
 
 /* Header */
@@ -216,7 +217,7 @@
 
 @media (max-width: 900px) {
   .InvoicesAllTableDiv {
-    max-height: 300px;
+    max-height: 420px;
   }
 }
 
