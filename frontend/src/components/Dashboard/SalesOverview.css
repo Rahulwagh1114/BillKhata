@@ -38,6 +38,18 @@
   height: 300px;
 }
 
+
+.salesEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+
 @media (max-width: 560px) {
   .salesChart {
     height: 240px;
