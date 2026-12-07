@@ -201,7 +201,9 @@ export const getCustomerInvoices = async (req, res) => {
     const invoices = await Invoice.find({
       owner: req.businessLoginId,
       customer: id,            // schema me jo naam ho wahi likho: customer / customerId
-    }).sort({ createdAt: -1 });
+    })  .populate("customer", "name mobile address")
+       .populate("owner", "businessName username mobile email")
+  .sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
@@ -221,7 +223,9 @@ export const getInvoicesAll=async(req,res)=>{
   try{
     const invoicesAll=await Invoice.find({
        owner: req.businessLoginId,
-    }).sort({createdAt:-1})
+    })  .populate("customer", "name mobile address")
+      .populate("owner", "businessName username mobile email")
+  .sort({ createdAt: -1 });
 
     return res.status(200).json({
       success:true,

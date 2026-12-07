@@ -4,8 +4,18 @@ import SalesOverview from "./SalesOverview";
 import api from "../../api";
 
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 const now = new Date();
@@ -37,23 +47,20 @@ function Hero() {
     getLoginDetail();
   }, []);
 
+  useEffect(() => {
+    const getStatsData = async () => {
+      try {
+        const response = await api.get("/dashboard/stats", {
+          params: { month: range, year },
+        });
+        setStats(response.data.stats);
+      } catch (err) {
+        console.log(err);
+      }
+    };
+    getStatsData();
+  }, [range]);
 
-
- useEffect(() => {
-  const getStatsData = async () => {
-    try {
-      const response = await api.get("/dashboard/stats", {
-        params: { month: range, year },
-      });
-      setStats(response.data.stats);
-    } catch (err) {
-      console.log(err);
-    }
-  };
-  getStatsData();
-}, [range]);
-
- 
   const cards = [
     {
       label: "Total Sales",
@@ -86,7 +93,6 @@ function Hero() {
     },
   ];
 
-
   return (
     <main className="heroDiv">
       <header className="heroTopItem">
@@ -96,25 +102,30 @@ function Hero() {
         </div>
 
         <div className="btnInvoice">
-            <button>Create Invoice</button>
+          <button>Create Invoice</button>
         </div>
 
         <div className="heroUser">
           <select
-  className="salesSelect"
-  value={range}
-  onChange={(e) => setRange(Number(e.target.value))}
->
-  {MONTHS.map((name, index) => (
-    <option key={name} value={index}>
-      {name} {year}
-    </option>
-  ))}
-</select>
-        
-          <a href="/" className="heroHomeLink"> <i className="fa-solid fa-house"></i> Home</a>
+            className="salesSelect"
+            value={range}
+            onChange={(e) => setRange(Number(e.target.value))}
+          >
+            {MONTHS.map((name, index) => (
+              <option key={name} value={index}>
+                {name} {year}
+              </option>
+            ))}
+          </select>
+
+          <a href="/" className="heroHomeLink">
+            {" "}
+            <i className="fa-solid fa-house"></i> Home
+          </a>
           <div className="loginShow">
-            <span className="loginAvatar">{loginDetails?.businessName.charAt(0).toUpperCase()}</span>
+            <span className="loginAvatar">
+              {loginDetails?.businessName.charAt(0).toUpperCase()}
+            </span>
             <span className="loginName">{loginDetails?.businessName}</span>
           </div>
         </div>
@@ -134,24 +145,28 @@ function Hero() {
               {stat.value}
             </h3>
 
-           <p className="statChange">
-  <span className={`statArrow ${(stat.change ?? 0) < 0 ? "down" : ""}`}>
-    <i
-      className={`fa-solid ${
-        (stat.change ?? 0) < 0 ? "fa-arrow-down" : "fa-arrow-up"
-      }`}
-    ></i>{" "}
-    {formatChange(stat.change)}%
-  </span>
-  from last month
-</p>
+            <p className="statChange">
+              <span
+                className={`statArrow ${(stat.change ?? 0) < 0 ? "down" : ""}`}
+              >
+                <i
+                  className={`fa-solid ${
+                    (stat.change ?? 0) < 0 ? "fa-arrow-down" : "fa-arrow-up"
+                  }`}
+                ></i>{" "}
+                {formatChange(stat.change)}%
+              </span>
+              from last month
+            </p>
           </div>
         ))}
       </section>
 
-     <SalesOverview data={stats?.daily || []}
-  monthName={MONTHS[range]}
-  year={year}/>
+      <SalesOverview
+        data={stats?.daily || []}
+        monthName={MONTHS[range]}
+        year={year}
+      />
     </main>
   );
 }

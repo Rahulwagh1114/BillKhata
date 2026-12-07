@@ -18,7 +18,8 @@
      position: relative;
   width: 100%;
   max-width: 360px;
-  margin-bottom:20px ;
+  /* margin-bottom:20px ; */
+  margin-right: 20px;
 }
 .searchIcon {
   position: absolute;
@@ -65,6 +66,54 @@
 }
 
 
+
+.statusFilter {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.statusFilter button {
+  padding: 8px 18px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+  background: #ffffff;
+  border: 1px solid #dfe3f3;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.statusFilter button:hover {
+  border-color: #c7cbff;
+  color: #4f46e5;
+}
+
+.statusFilter button.active {
+  color: #ffffff;
+  background: #4f46e5;
+  border-color: #4f46e5;
+}
+/* normal state: halka tint aur colored text */
+.statusFilter button.all     { color: #4f46e5; background: #eef0ff; border-color: #c7cbff; }
+.statusFilter button.paid    { color: #15803d; background: #e8f9ef; border-color: #b7ebc9; }
+.statusFilter button.partial { color: #b45309; background: #fff4e0; border-color: #fcd9a0; }
+.statusFilter button.unpaid  { color: #e11d48; background: #ffeef1; border-color: #fbc4cf; }
+
+/* active state: poora solid color */
+.statusFilter button.all.active     { color: #fff; background: #4f46e5; border-color: #4f46e5; }
+.statusFilter button.paid.active    { color: #fff; background: #16a34a; border-color: #16a34a; }
+.statusFilter button.partial.active { color: #fff; background: #d97706; border-color: #d97706; }
+.statusFilter button.unpaid.active  { color: #fff; background: #e11d48; border-color: #e11d48; }
+
+
+
+.forAdjustFilters{
+  display: flex;
+  align-items: center;
+}
 
 /* Green box → professional white card */
 .customerLedgerIcon {

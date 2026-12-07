@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import api from "../../api";
 
 function Customers() {
-  const [search, setSearch] = useState();
+  const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const navigate = useNavigate();
   const [allCustomer, setAllCustomer] = useState([]);
@@ -24,6 +24,8 @@ function Customers() {
     getAllCustomer();
   }, []);
  
+
+  const filteredCustomers=allCustomer.filter((customer)=>customer.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <main className="customerPage">
@@ -67,12 +69,12 @@ function Customers() {
             </tr>
           </thead>
           <tbody>
-            {allCustomer.length === 0 ? (
+            {filteredCustomers.length === 0 ? (
               <tr>
                 <td colSpan="6">No customers found</td>
               </tr>
             ) : (
-              allCustomer.map((customer) => (
+              filteredCustomers.map((customer) => (
                 <tr
                   key={customer._id}
                   onClick={() =>

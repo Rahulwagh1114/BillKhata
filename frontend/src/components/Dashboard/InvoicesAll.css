@@ -256,6 +256,300 @@
 }
 
 
+/* showing invoice details in popup */
+.clickRow {
+  cursor: pointer;
+}
+
+.invOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 12, 40, 0.55);
+  animation: invFade 0.2s ease-out;
+}
+
+.invModal {
+  position: relative;
+  width: 520px;
+  max-width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  font-family: "Inter", system-ui, sans-serif;
+  animation: invPop 0.25s ease-out;
+}
+
+@keyframes invFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes invPop {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.invClose {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  color: #64748b;
+  background: #eef0fa;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.invClose:hover {
+  color: #fff;
+  background: #ef4444;
+}
+
+.invHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-right: 40px;
+}
+
+.invHead h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #141b5a;
+}
+
+.invMeta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 14px;
+  background: #f8f9ff;
+  border-radius: 10px;
+}
+
+.invMeta small {
+  display: block;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.invMeta strong {
+  display: block;
+  font-size: 0.95rem;
+  color: #141b5a;
+}
+
+.invMeta span {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.invItems {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+}
+
+.invItems th {
+  padding: 10px;
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: #64748b;
+  background: #f4f6ff;
+}
+
+.invItems td {
+  padding: 10px;
+  font-size: 0.9rem;
+  color: #334155;
+  border-bottom: 1px solid #eef0fa;
+}
+
+.invTotals {
+  margin-left: auto;
+  width: 240px;
+}
+
+.invTotals p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 5px 0;
+  font-size: 0.9rem;
+  color: #334155;
+}
+
+.invTotals .grand {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e6f5;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #141b5a;
+}
+
+.invTotals .due {
+  font-weight: 700;
+  color: #e11d48;
+}
+
+.invNotes {
+  margin: 14px 0 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.invBusiness {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eef0fa;
+}
+
+.invBusiness strong {
+  display: block;
+  font-size: 1.05rem;
+  color: #141b5a;
+}
+
+.invBusiness span {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+
+/* ---------- Popup: professional colors ---------- */
+
+/* top accent line */
+.invModal {
+  border-top: 4px solid #4f46e5;
+}
+
+/* Business block */
+.invBusiness strong {
+  color: #141b5a;
+  letter-spacing: -0.2px;
+}
+
+.invBusiness span {
+  color: #64748b;
+}
+
+/* Invoice number + status badge */
+.invHead h3 {
+  color: #4f46e5;
+}
+
+.invHead .badge {
+  display: inline-block;
+  padding: 4px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.invHead .badge.paid    { color: #15803d; background: #e8f9ef; border: 1px solid #b7ebc9; }
+.invHead .badge.partial { color: #b45309; background: #fff4e0; border: 1px solid #fcd9a0; }
+.invHead .badge.unpaid  { color: #e11d48; background: #ffeef1; border: 1px solid #fbc4cf; }
+
+/* Customer and date card */
+.invMeta {
+  background: linear-gradient(135deg, #f5f7ff, #eef0ff);
+  border: 1px solid #e3e6fb;
+}
+
+.invMeta small {
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  color: #7c83a8;
+}
+
+.invMeta strong {
+  color: #141b5a;
+}
+
+/* Items table */
+.invItems th {
+  color: #ffffff;
+  background: #4f46e5;
+}
+
+.invItems th:first-child { border-radius: 8px 0 0 8px; }
+.invItems th:last-child  { border-radius: 0 8px 8px 0; }
+
+.invItems td:first-child {
+  font-weight: 600;
+  color: #141b5a;
+}
+
+.invItems td:last-child {
+  font-weight: 700;
+  color: #141b5a;
+}
+
+.invItems tbody tr:nth-child(even) {
+  background: #f8f9ff;
+}
+
+/* Totals: 1 Subtotal, 2 Discount, 3 Total, 4 Paid, 5 Due */
+.invTotals {
+  padding: 14px 16px;
+  background: #f8f9ff;
+  border: 1px solid #eef0fa;
+  border-radius: 12px;
+}
+
+.invTotals p:nth-child(2) span:last-child {
+  color: #d97706;                 /* discount in amber */
+}
+
+.invTotals .grand {
+  color: #141b5a;
+}
+
+.invTotals .grand span:last-child {
+  color: #4f46e5;
+}
+
+.invTotals p:nth-child(4) {
+  font-weight: 600;
+  color: #15803d;                 /* paid in green */
+}
+
+.invTotals .due {
+  color: #e11d48;                 /* due in red */
+}
+
+/* when nothing is due, show it in green */
+.invTotals .due.clear {
+  color: #15803d;
+}
+
+/* Notes */
+.invNotes {
+  padding: 10px 14px;
+  color: #475569;
+  background: #fffbeb;
+  border-left: 3px solid #f59e0b;
+  border-radius: 6px;
+}
+
 @media (max-width: 900px) {
   .InvoicesAllTableDiv {
     max-height: 420px;

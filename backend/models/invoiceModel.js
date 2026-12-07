@@ -12,6 +12,7 @@ const invoiceSchema = new mongoose.Schema(
       ref: "Customer",
       required: true,
     },
+    
     items: [
       {
         product: { type: String, trim: true, required: true },

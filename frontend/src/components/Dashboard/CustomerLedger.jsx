@@ -4,12 +4,15 @@ import "./CustomerLedger.css";
 import api from "../../api";
 
 function CustomerLedger() {
+
   const { id } = useParams();
+
   const [customer, setCustomer] = useState(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-
+  const [status,setStatus]=useState("all");
  const [invoices, setInvoices] = useState([]);
+  const [selected, setSelected] = useState(null);
 
 useEffect(() => {
   const loadData = async () => {
@@ -26,6 +29,15 @@ useEffect(() => {
   };
   loadData();
 }, [id]);
+
+
+ useEffect(() => {
+  const handleKey = (e) => {
+    if (e.key === "Escape") setSelected(null);
+  };
+  document.addEventListener("keydown", handleKey);
+  return () => document.removeEventListener("keydown", handleKey);
+}, []);
 
   // saare hooks ke baad hi early return
   if (error) return <p>{error}</p>;
@@ -55,19 +67,25 @@ useEffect(() => {
     },
   ];
 
+  const formatDate=(value)=>
+    new Date(value).toLocaleDateString("en-IN",{
+      day:"2-digit",
+      month:"short",
+      year:"numeric"
+    })
+
+    const filterdInvoices=invoices.filter((inv)=>{
+      const matchStatus=status=== "all" || inv.paymentStatus===status;
+      const q=search.toLowerCase().trim();
+      const matchSearch=formatDate(inv.createdAt).toLowerCase().includes(q);
+      return matchStatus && matchSearch ;
+    })
+
+
   return (
+
     <div className="customerLedgerDiv">
          <h1>Customer Ledger</h1>
-      <div className="searchBox1">
-        <i className="fa-solid fa-magnifying-glass searchIcon"></i>
-        <input
-          type="text"
-          className="searchInput"
-          placeholder="Search transactions..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
 
       <div className="customerLedgerIcon">
         <div className="ledgerIcon">
@@ -98,6 +116,33 @@ useEffect(() => {
         </section>
       </div>
 
+       <div className="forAdjustFilters">
+            <div className="searchBox1">
+            <i className="fa-solid fa-magnifying-glass searchIcon"></i>
+             <input
+             type="text"
+             className="searchInput"
+             placeholder="Search by date (e.g. 03 Dec 2026)"
+             value={search}
+             onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+
+            <div className="statusFilter">
+             {["all", "paid", "partial", "unpaid"].map((s) => (
+              <button
+              key={s}
+              type="button"
+              className={`${s} ${status === s ? "active" : ""}`}
+              onClick={() => setStatus(s)}
+               >
+               {s.charAt(0).toUpperCase() + s.slice(1)}
+              </button>
+             ))}
+            </div>
+        </div>
+
       <div className="ledgerTableDiv">
         <table>
           <thead>
@@ -110,12 +155,12 @@ useEffect(() => {
             </tr>
           </thead>
          <tbody>
-  {invoices.length === 0 ? (
+  {filterdInvoices.length === 0 ? (
     <tr><td colSpan="5">No transactions yet</td></tr>
   ) : (
-    invoices.map((inv) => (
-      <tr key={inv._id}>
-        <td>{new Date(inv.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
+    filterdInvoices.map((inv) => (
+      <tr key={inv._id} className="clickRow" onClick={() => setSelected(inv)}>
+        <td>{formatDate(inv.createdAt)}</td>
         <td>INV-{inv._id.slice(-6).toUpperCase()}</td>
         <td>₹{inv.totalAmount.toLocaleString("en-IN")}</td>
         <td>₹{inv.dueAmount.toLocaleString("en-IN")}</td>
@@ -130,6 +175,90 @@ useEffect(() => {
 </tbody>
         </table>
       </div>
+
+
+      {/* Showing invoices details */}
+
+
+      {selected && (
+  <div className="invOverlay" onClick={() => setSelected(null)}>
+    <div className="invModal" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className="invClose"
+        onClick={() => setSelected(null)}
+        aria-label="Close"
+      >
+        <i className="fa-solid fa-xmark"></i>
+      </button>
+
+       <div className="invBusiness">
+  <strong>{selected.owner?.businessName}</strong>
+  <span>
+    {selected.owner?.mobile}
+    {selected.owner?.email ? ` | ${selected.owner.email}` : ""}
+  </span>
+</div>
+
+      <div className="invHead">
+        <h3>INV-{selected._id.slice(-6).toUpperCase()}</h3>
+        <span className={`badge ${selected.paymentStatus}`}>
+          {selected.paymentStatus.charAt(0).toUpperCase() +
+            selected.paymentStatus.slice(1)}
+        </span>
+      </div>
+
+      <div className="invMeta">
+        <div>
+          <small>Customer</small>
+          <strong>{selected.customer?.name || "-"}</strong>
+          <span>{selected.customer?.mobile}</span>
+        </div>
+        <div>
+          <small>Date</small>
+          <strong>{formatDate(selected.createdAt)}</strong>
+          {selected.dueDate && (
+            <span>Due: {formatDate(selected.dueDate)}</span>
+          )}
+        </div>
+      </div>
+
+      <table className="invItems">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {selected.items.map((item, i) => (
+            <tr key={i}>
+              <td>{item.product}</td>
+              <td>{item.qty}</td>
+              <td>₹{Number(item.rate).toLocaleString("en-IN")}</td>
+              <td>₹{Number(item.amount).toLocaleString("en-IN")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="invTotals">
+        <p><span>Subtotal</span><span>₹{Number(selected.subtotal).toLocaleString("en-IN")}</span></p>
+        <p><span>Discount</span><span>- ₹{Number(selected.discount).toLocaleString("en-IN")}</span></p>
+        <p className="grand"><span>Total</span><span>₹{Number(selected.totalAmount).toLocaleString("en-IN")}</span></p>
+        <p><span>Paid</span><span>₹{Number(selected.amountPaid).toLocaleString("en-IN")}</span></p>
+       <p className={`due ${selected.totalAmount - selected.amountPaid <= 0 ? "clear" : ""}`}>
+  <span>Due</span>
+  <span>₹{Number(selected.totalAmount - selected.amountPaid).toLocaleString("en-IN")}</span>
+</p>
+      </div>
+
+      {selected.notes && <p className="invNotes">Notes: {selected.notes}</p>}
+    </div>
+  </div>
+)}
     </div>
   );
 }
