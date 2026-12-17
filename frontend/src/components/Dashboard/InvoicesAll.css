@@ -96,7 +96,7 @@
 
 /* Header */
 .InvoicesAllTableDiv th {
-  padding: 14px 20px;
+  padding: 14px ;
   text-align: left;
   font-size: 0.8rem;
   font-weight: 600;
@@ -549,6 +549,166 @@
   border-left: 3px solid #f59e0b;
   border-radius: 6px;
 }
+
+
+/* edit payment record in invoice  */
+
+.editPayBtn {
+  width: 34px;
+  height: 34px;
+  color: #4f46e5;
+  background: #eef0ff;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.editPayBtn:hover {
+  color: #fff;
+  background: #4f46e5;
+  transform: translateY(-2px);
+}
+
+.payModal {
+  width: 420px;
+}
+
+.payTitle {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #141b5a;
+}
+
+.paySub {
+  margin: 0 0 16px;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.payFigures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px;
+  background: #f8f9ff;
+  border-radius: 10px;
+}
+
+.payFigures small {
+  display: block;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.payFigures strong {
+  font-size: 0.98rem;
+  color: #141b5a;
+}
+
+.payFigures .green { color: #15803d; }
+.payFigures .red { color: #e11d48; }
+
+.payModal label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #3b4570;
+}
+
+.payInputRow {
+  display: flex;
+  gap: 8px;
+}
+
+.payInputRow input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  border: 1px solid #dfe3f3;
+  border-radius: 8px;
+  outline: none;
+}
+
+.payInputRow input:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+}
+
+.payFull {
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4f46e5;
+  background: #eef0ff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.payPreview {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.payPreview .badge {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  border-radius: 999px;
+}
+
+.payPreview .badge.paid    { color: #15803d; background: #e8f9ef; }
+.payPreview .badge.partial { color: #b45309; background: #fff4e0; }
+.payPreview .badge.unpaid  { color: #e11d48; background: #ffeef1; }
+
+.payError {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  color: #e11d48;
+  background: #ffeef1;
+  border-radius: 8px;
+}
+
+.payActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.payActions button {
+  flex: 1;
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s, opacity 0.2s;
+}
+
+.payActions button:hover:not(:disabled) { transform: translateY(-2px); }
+.payActions button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.paySave { background: #4f46e5; }
+.payWhatsapp { background: #16a34a; }
+
+@media (max-width: 480px) {
+  .payActions { flex-direction: column; }
+}
+
 
 @media (max-width: 900px) {
   .InvoicesAllTableDiv {

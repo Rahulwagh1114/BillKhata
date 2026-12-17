@@ -34,11 +34,14 @@ function Invoice() {
   const location=useLocation();
   const selected=location.state?.customer ;
   const [allProducts,setAllProducts]=useState([]);
+const [language, setLanguage] = useState("en");
 
-  const [customer, setCustomer] = useState({
+const [customer, setCustomer] = useState({
   name: selected?.name || "",
   mobile: selected?.mobile || "",
-  address: selected?.address || "", });
+  address: selected?.address || "",
+  language: selected?.language || "en",
+});
 
   const [rows, setRows] = useState([createRow()]);
   const [discount, setDiscount] = useState("");
@@ -75,7 +78,7 @@ function Invoice() {
   };
 
   const resetForm = () => {
-    setCustomer({ name: "", mobile: "", address: "" });
+    setCustomer({ name: "", mobile: "", address: "", language: "en" });
     setRows([createRow()]);
     setDiscount("");
     setPaymentStatus("unpaid");
@@ -174,6 +177,7 @@ function Invoice() {
       name: customer.name,
       mobile: customer.mobile,
       address: customer.address,
+      language: customer.language,
       items: rows
         .filter((row) => row.product && Number(row.amount) > 0)
         .map((row) => ({
@@ -262,7 +266,7 @@ function Invoice() {
             />
           </div>
 
-          <div className="invoiceField fullWidth">
+          <div className="invoiceField">
             <label htmlFor="address">Address (Optional)</label>
             <textarea
               id="address"
@@ -272,6 +276,16 @@ function Invoice() {
               onChange={handleCustomerChange}
             ></textarea>
           </div>
+
+        <div className="invoiceField">
+  <label htmlFor="language">Customer Language</label>
+  <select id="language" value={customer.language} onChange={handleCustomerChange}>
+    <option value="en">English</option>
+    <option value="hi">हिन्दी</option>
+    <option value="mr">मराठी</option>
+  </select>
+</div>
+            
         </div>
       </section>
 

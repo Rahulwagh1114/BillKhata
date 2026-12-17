@@ -1,0 +1,11 @@
+{
+  "nav": { "dashboard": "डॅशबोर्ड",
+  "invoices": "बिले",
+  "customers": "ग्राहक",
+  "products": "उत्पादने",
+  "payments": "पेमेंट",
+  "reports": "अहवाल",
+  "settings": "सेटिंग्ज" },
+  "invoice": { "create": "बिल तयार करा", "total": "एकूण", "paid": "भरलेले", "partial": "अंशतः", "unpaid": "बाकी" },
+  "common": { "search": "शोधा...", "save": "सेव्ह करा", "cancel": "रद्द करा" }
+}

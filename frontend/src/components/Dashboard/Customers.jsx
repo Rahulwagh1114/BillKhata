@@ -103,7 +103,8 @@ function Customers() {
                               id:customer._id,
                               name:customer.name,
                               mobile:customer.mobile,
-                              address:customer.address
+                              address:customer.address,
+                              language: customer.language,
                             } },
                         });
                       }}

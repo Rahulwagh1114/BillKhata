@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./Hero.css";
 import SalesOverview from "./SalesOverview";
 import api from "../../api";
+import { useNavigate } from "react-router-dom";
 
 const MONTHS = [
   "January",
@@ -34,6 +35,8 @@ function Hero() {
   const [range, setRange] = useState(now.getMonth());
   const [loginDetails, setLoginDetails] = useState(null);
   const [stats, setStats] = useState(null);
+
+  const navigate=useNavigate();
 
   useEffect(() => {
     const getLoginDetail = async () => {
@@ -102,7 +105,7 @@ function Hero() {
         </div>
 
         <div className="btnInvoice">
-          <button>Create Invoice</button>
+          <button onClick={()=> navigate(`/dashboard/invoicesAll/invoice`)} >Create Invoice</button>
         </div>
 
         <div className="heroUser">

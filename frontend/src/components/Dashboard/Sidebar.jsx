@@ -2,23 +2,29 @@ import { useState, useEffect } from "react";
 import Logo from "../LandingPage/Home/Logo";
 import "./Sidebar.css";
 import {NavLink} from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import LanguageSwitcher from "./LanguageSwitcher";
+
 
 
 const menuItems = [
-  { name: "Dashboard", icon: "fa-solid fa-house", path: "/dashboard", end: true },
-  { name: "Invoices", icon: "fa-solid fa-file-lines", path: "/dashboard/invoicesAll" },
-  { name: "Customers", icon: "fa-solid fa-user-group", path: "/dashboard/customers" },
-  { name: "Products", icon: "fa-solid fa-bag-shopping", path: "/dashboard/products" },
-  //   { name: "Inventory", icon: "fa-solid fa-boxes-stacked" },
-  { name: "Payments", icon: "fa-solid fa-wallet", path: "/dashboard/payments" },
-  //   { name: "Expenses", icon: "fa-solid fa-receipt" },
-  { name: "Reports", icon: "fa-solid fa-chart-column", path: "/dashboard/reports" },
-  //   { name: "Staff", icon: "fa-solid fa-users" },
-  { name: "Settings", icon: "fa-solid fa-gear", path: "/dashboard/settings" },
+  { key: "dashboard", icon: "fa-solid fa-house", path: "/dashboard", end: true },
+  { key: "invoices", icon: "fa-solid fa-file-lines", path: "/dashboard/invoicesAll" },
+  { key: "customers", icon: "fa-solid fa-user-group", path: "/dashboard/customers" },
+  { key: "products", icon: "fa-solid fa-bag-shopping", path: "/dashboard/products" },
+  { key: "payments", icon: "fa-solid fa-wallet", path: "/dashboard/payments" },
+  { key: "reports", icon: "fa-solid fa-chart-column", path: "/dashboard/reports" },
+  { key: "settings", icon: "fa-solid fa-gear", path: "/dashboard/settings" },
+    //   { name: "Inventory", icon: "fa-solid fa-boxes-stacked" },
+     //   { name: "Expenses", icon: "fa-solid fa-receipt" },
+      //   { name: "Staff", icon: "fa-solid fa-users" },
 ];
+
 
 function Sidebar() {
   const [isOpen, setIsOpen] = useState(false);
+
+  const { t } = useTranslation();
 
   const openSidebar = () => setIsOpen(true);
   const closeSidebar = () => setIsOpen(false);
@@ -73,15 +79,16 @@ function Sidebar() {
         <nav className="sidebarOptions">
           <ul>
             {menuItems.map((item) => (
-              <li key={item.name}>
-              <NavLink to={item.path} end={item.end} onClick={closeSidebar}>
-              <i className={item.icon}></i>
-               <span>{item.name}</span>
-               </NavLink>
-              </li>
-            ))}
+  <li key={item.key}>
+    <NavLink to={item.path} end={item.end} onClick={closeSidebar}>
+      <i className={item.icon}></i>
+      <span>{t(`nav.${item.key}`)}</span>
+    </NavLink>
+  </li>
+))}
           </ul>
         </nav>
+        <LanguageSwitcher />
       </aside>
     </>
   );

@@ -1,0 +1,11 @@
+{
+  "nav": { "dashboard": "Dashboard",
+  "invoices": "Invoices",
+  "customers": "Customers",
+  "products": "Products",
+  "payments": "Payments",
+  "reports": "Reports",
+  "settings": "Settings"},
+  "invoice": { "create": "Create Invoice", "total": "Total", "paid": "Paid", "partial": "Partial", "unpaid": "Unpaid" },
+  "common": { "search": "Search...", "save": "Save", "cancel": "Cancel" }
+}
