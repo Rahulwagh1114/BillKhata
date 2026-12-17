@@ -12,7 +12,12 @@ const invoiceSchema = new mongoose.Schema(
       ref: "Customer",
       required: true,
     },
-    
+    payments: [
+  {
+    amount: { type: Number, required: true },
+    date: { type: Date, default: Date.now },
+  },
+],
     items: [
       {
         product: { type: String, trim: true, required: true },

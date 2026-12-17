@@ -16,18 +16,11 @@ export const createInvoice = async (req, res) => {
   const session = await mongoose.startSession();
 
   try {
-    const {
-      name,
-      mobile,
-      address,
-      items,
-      discount = 0,
-      paymentStatus,
-      amountPaid = 0,
-      dueDate,
-      notes,
-      sendWhatsApp = false,
-    } = req.body;
+   const { name, mobile, address, items, discount = 0, paymentStatus,
+        amountPaid = 0, dueDate, notes, sendWhatsApp = false,
+        language = "en" } = req.body;
+
+const lang = ["en", "hi", "mr"].includes(language) ? language : "en";
 
     // ---- customer ----
     const cleanMobile = String(mobile || "").replace(/\D/g, "").slice(-10);
@@ -97,7 +90,7 @@ export const createInvoice = async (req, res) => {
         { owner: req.businessLoginId, mobile: cleanMobile },
         {
           $setOnInsert: { name: String(name).trim(), address: address || "" },
-          $set: { isActive: true },
+         $set: { isActive: true, language: lang },
           $inc: { totalAmount: total, paidAmount: paid },
         },
         {
@@ -141,6 +134,7 @@ export const createInvoice = async (req, res) => {
           customer,
           invoice: {
             invoiceNo,
+            lang: customer.language,
             date: invoice.createdAt,
             dueDate: invoice.dueDate,
             items: invoice.items,
@@ -215,6 +209,126 @@ export const getCustomerInvoices = async (req, res) => {
       success: false,
       error: error.message || "Could not fetch invoices",
     });
+  }
+};
+
+
+// PATCH /invoice/:id/payment   body: { amount, sendWhatsApp }
+export const recordPayment = async (req, res) => {
+  const session = await mongoose.startSession();
+
+  try {
+    const { id } = req.params;
+    const { amount, sendWhatsApp = false } = req.body;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return badRequest(res, "Invalid invoice id");
+    }
+
+    const received = round2(Number(amount) || 0);
+    if (!(received > 0)) {
+      return badRequest(res, "Please enter a valid amount");
+    }
+
+    let invoice;
+    let customer;
+    let problem = null;
+
+    await session.withTransaction(async () => {
+      invoice = await Invoice.findOne({
+        _id: id,
+        owner: req.businessLoginId,
+      }).session(session);
+
+      if (!invoice) {
+        problem = { code: 404, message: "Invoice not found" };
+        return;
+      }
+
+      if (invoice.paymentStatus === "paid") {
+        problem = { code: 400, message: "This invoice is already fully paid" };
+        return;
+      }
+
+      const due = round2(invoice.totalAmount - invoice.amountPaid);
+      if (received > due) {
+        problem = { code: 400, message: `Amount cannot be more than the due amount (${due})` };
+        return;
+      }
+
+      const newPaid = round2(invoice.amountPaid + received);
+
+      invoice.amountPaid = newPaid;
+      invoice.paymentStatus = newPaid >= invoice.totalAmount ? "paid" : "partial";
+      invoice.payments.push({ amount: received });
+      await invoice.save({ session });
+
+      // keep the customer's running total in sync
+      customer = await Customer.findOneAndUpdate(
+        { _id: invoice.customer, owner: req.businessLoginId },
+        { $inc: { paidAmount: received } },
+        { returnDocument: "after", session }
+      );
+    });
+
+    if (problem) {
+      return res.status(problem.code).json({ success: false, message: problem.message });
+    }
+
+    // ---- WhatsApp only after the payment is safely saved ----
+    let whatsapp = { sent: false };
+
+    if (sendWhatsApp) {
+      try {
+        const business = await BusinessLogin.findById(req.businessLoginId);
+        const invoiceNo = `INV-${String(invoice._id).slice(-6).toUpperCase()}`;
+
+        const pdfBuffer = await buildInvoicePdf({
+          business,
+          customer,
+          invoice: {
+            invoiceNo,
+            date: invoice.createdAt,
+            dueDate: invoice.dueDate,
+            items: invoice.items,
+            subtotal: invoice.subtotal,
+            discount: invoice.discount,
+            total: invoice.totalAmount,
+            amountPaid: invoice.amountPaid,
+            balance: round2(invoice.totalAmount - invoice.amountPaid),
+            paymentStatus: invoice.paymentStatus,
+            notes: invoice.notes,
+          },
+        });
+
+        await sendInvoicePdf({
+          business,
+          mobile: customer.mobile,
+          pdfBuffer,
+          fileName: `${invoiceNo}.pdf`,
+          customerName: customer.name,
+          invoiceNo,
+          totalText: `Rs. ${invoice.totalAmount.toLocaleString("en-IN")}`,
+        });
+
+        whatsapp = { sent: true };
+      } catch (err) {
+        console.log("WhatsApp send failed:", err.message);
+        whatsapp = { sent: false, error: err.message };
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment recorded",
+      invoice,
+      whatsapp,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  } finally {
+    session.endSession();
   }
 };
 

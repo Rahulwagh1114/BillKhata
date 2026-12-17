@@ -35,6 +35,12 @@ const customerSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    language: { 
+      type: String, 
+      enum: ["en", "hi", "mr"], 
+      default: "en" 
+    },
+    
     isActive: {
       type: Boolean,
       default: true,

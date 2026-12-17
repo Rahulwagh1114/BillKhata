@@ -19,6 +19,7 @@ export const sendInvoicePdf = async ({
   customerName,
   invoiceNo,
   totalText,
+  language,
 }) => {
   const { phoneNumberId, accessToken } = getCredentials(business);
 
@@ -44,44 +45,51 @@ export const sendInvoicePdf = async ({
     throw new Error(`Upload failed: ${JSON.stringify(media.error || media)}`);
   }
 
-  // 2) send the approved template with the PDF as header
-  const res = await fetch(`${GRAPH_URL}/${phoneNumberId}/messages`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to: toWhatsAppNumber(mobile),
-      type: "template",
-      template: {
-        name: TEMPLATE,
-        language: { code: "en" },
-        components: [
-          {
-            type: "header",
-            parameters: [
-              { type: "document", document: { id: media.id, filename: fileName } },
-            ],
-          },
-       {
-  type: "body",
-  parameters: [
-    { type: "text", text: customerName },          // {{1}} Hello karna
-    { type: "text", text: invoiceNo },             // {{2}} your invoice INV-A9B887
-    { type: "text", text: business.businessName }, // {{3}} from WaghInfotech pvt
-    { type: "text", text: totalText },             // {{4}} for Rs. 1
-    { type: "text", text: business.businessName }, // {{5}} contact WaghInfotech pvt
-    { type: "text", text: business.mobile },       // {{6}} on 9730853765
-  ],
-},
-        ],
+  // 2) send the template in the given language
+  const sendTemplate = async (langCode) => {
+    const res = await fetch(`${GRAPH_URL}/${phoneNumberId}/messages`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
       },
-    }),
-  });
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: toWhatsAppNumber(mobile),
+        type: "template",
+        template: {
+          name: TEMPLATE,
+          language: { code: langCode },
+          components: [
+            {
+              type: "header",
+              parameters: [
+                { type: "document", document: { id: media.id, filename: fileName } },
+              ],
+            },
+            {
+              type: "body",
+              parameters: [
+                { type: "text", text: customerName },          // {{1}}
+                { type: "text", text: invoiceNo },             // {{2}}
+                { type: "text", text: business.businessName }, // {{3}}
+                { type: "text", text: totalText },             // {{4}}
+              ],
+            },
+          ],
+        },
+      }),
+    });
 
-  const data = await res.json();
+    return { res, data: await res.json() };
+  };
+
+  let { res, data } = await sendTemplate(language || "en");
+
+  // that language is not approved yet: send the English version instead
+  if (!res.ok && data.error?.code === 132001 && language && language !== "en") {
+    ({ res, data } = await sendTemplate("en"));
+  }
 
   if (!res.ok) {
     throw new Error(`Send failed: ${JSON.stringify(data.error || data)}`);
