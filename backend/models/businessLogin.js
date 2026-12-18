@@ -31,6 +31,10 @@ const businessLoginSchema = new mongoose.Schema(
       minlength: 6,
       select: false, // password won't come in query results by default
     },
+    isVerified:{
+      type:Boolean,
+      default:false
+    },
   },
   { timestamps: true } // adds createdAt and updatedAt
 );

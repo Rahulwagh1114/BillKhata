@@ -3,205 +3,225 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import sessionModel from "../models/session.js";
+import { OtpError, sendOtpToEmail, verifyOtp } from "../services/otpService.js"; // apna path adjust karo
 
+const normalizeEmail = (value) => String(value || "").toLowerCase().trim();
 
-// =========================
-// REGISTER
-// =========================
+const publicUser = (user) => ({
+  id: user._id,
+  username: user.username,
+  businessName: user.businessName,
+  mobile: user.mobile,
+  email: user.email,
+});
 
-export const registerBusiness=async(req,res)=>{
- try{
-    const {username,businessName,email,mobile,password}=req.body;
-    if(!username || !businessName || !email || !mobile || !password){
-        return res.status(400).json({
-            error:"All fields are required"
-        })
+const handleError = (res, error) => {
+  if (error instanceof OtpError) {
+    return res.status(error.status).json({ error: error.message, code: error.code });
+  }
+  if (error.code === 11000) {
+    return res.status(400).json({ error: "Email is already registered" });
+  }
+  if (error.name === "ValidationError") {
+    const message = Object.values(error.errors).map((e) => e.message).join(", ");
+    return res.status(400).json({ error: message });
+  }
+  console.log(error);
+  return res.status(500).json({ error: "Internal server error" });
+};
+
+// creates the session, sets the refresh cookie and returns the access token
+const issueSession = async (req, res, user) => {
+  const accessToken = jwt.sign(
+    { businessLoginId: user._id },
+    process.env.JWT_SECRET,
+    { expiresIn: "15m" }
+  );
+
+  const refreshToken = jwt.sign(
+    { businessLoginId: user._id },
+    process.env.JWT_REFRESH_SECRET,
+    { expiresIn: "12h" }
+  );
+
+  const refreshTokenHash = crypto
+    .createHash("sha256")
+    .update(refreshToken)
+    .digest("hex");
+
+  await sessionModel.create({
+    businessLogin: user._id,
+    refreshTokenHash,
+    ip: req.ip,
+    userAgent: req.headers["user-agent"],
+  });
+
+  const isProd = process.env.NODE_ENV === "production";
+  res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+    maxAge: 12 * 60 * 60 * 1000,
+  });
+
+  return accessToken;
+};
+
+// ---------- REGISTER: creates an unverified user and sends an OTP ----------
+export const registerBusiness = async (req, res) => {
+  try {
+    const { username, businessName, mobile, password } = req.body;
+    const email = normalizeEmail(req.body.email);
+
+    if (!username || !businessName || !email || !mobile || !password) {
+      return res.status(400).json({ error: "All fields are required" });
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email" });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters" });
     }
 
-        const isAlredyExist = await BusinessLogin.findOne({ email: email.toLowerCase().trim() });
-        if(isAlredyExist){
-            return res.status(400).json({
-                error:"Email is alredy registered"
-            })
-        }
-    
+    const existing = await BusinessLogin.findOne({ email });
 
-        const hashPassword=await bcrypt.hash(password,10);
-        const businessLogin=new BusinessLogin({
-            username,
-            businessName,
-            email,
-            mobile,
-           password:hashPassword
-        })
-        await businessLogin.save();
+    if (existing?.isVerified) {
+      return res.status(400).json({ error: "Email is already registered" });
+    }
 
-        //Access Token
+    const hashPassword = await bcrypt.hash(password, 10);
 
-      const accessToken= jwt.sign(
-        {
-            businessLoginId:businessLogin._id
-        },
-        process.env.JWT_SECRET,
-        {
-            expiresIn:"15m"
-        }
-      )
-
-      //Refresh token
-
-      const refreshToken=jwt.sign(
-        {
-            businessLoginId:businessLogin._id
-        },
-        process.env.JWT_SECRET,
-        {
-            expiresIn:"12h"
-        }
-      )
-
-      //Hash refreshToken
-
-      const refreshTokenHash=crypto.createHash("sha256").update(refreshToken).digest("hex");
-
-      //save sessions
-      await sessionModel.create({
-        businessLogin:businessLogin._id,
-        refreshTokenHash,
-        ip: req.ip,
-        userAgent: req.headers["user-agent"]
-
+    if (existing) {
+      // an unverified record already exists: update it and send a fresh OTP
+      await BusinessLogin.updateOne(
+        { _id: existing._id },
+        { $set: { username, businessName, mobile, password: hashPassword } }
+      );
+    } else {
+      await BusinessLogin.create({
+        username,
+        businessName,
+        email,
+        mobile,
+        password: hashPassword,
+        isVerified: false,
       });
+    }
 
-      //cookies
+    await sendOtpToEmail({ email, name: username });
 
-      res.cookie("refreshToken",refreshToken,{
-        httpOnly:true,
-        secure:false,         //localhost
-        sameSite: "lax",
-         maxAge: 12 * 60 * 60 * 1000
+    return res.status(201).json({
+      message: "OTP sent to your email",
+      email,
+      requiresVerification: true,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+// ---------- VERIFY EMAIL: checks the OTP, then logs the user in ----------
+export const verifyEmail = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const { otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ error: "Email and OTP are required" });
+    }
+
+    const user = await BusinessLogin.findOne({ email });
+    if (!user) {
+      return res.status(400).json({ error: "Invalid request" });
+    }
+    if (user.isVerified) {
+      return res.status(400).json({
+        error: "Email is already verified. Please login",
+        code: "ALREADY_VERIFIED",
       });
+    }
 
-       return res.status(201).json({
-            message: "User registered successfully",
-            businessLogin: {
-                username: businessLogin.username,
-                businessName:businessLogin.businessName,
-                mobile:businessLogin.mobile,
-                email: businessLogin.email
-            },
-            accessToken
-        });
+    await verifyOtp({ email, otp });
 
- }catch(error){
-    console.log(error);
-    return res.status(500).json({
-        error :"Internal server error"
-    })
- }
-}
+    await BusinessLogin.updateOne({ _id: user._id }, { $set: { isVerified: true } });
 
+    const accessToken = await issueSession(req, res, user);
 
-// =========================
-// LOGIN
-// =========================
+    return res.status(200).json({
+      message: "Email verified successfully",
+      accessToken,
+      user: publicUser(user),
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
 
-export const loginToBusiness=async(req,res)=>{
-try{
-   const{email,password}=req.body
+// ---------- RESEND OTP ----------
+export const resendOtp = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    if (!email) {
+      return res.status(400).json({ error: "Email is required" });
+    }
 
-   if (!email || !password) {
-            return res.status(400).json({
-                error: "Email and password are required"
-            });
-        }
- 
-         // Find user
-        const businessLogin = await BusinessLogin.findOne({ email }).select("+password");
+    const user = await BusinessLogin.findOne({ email });
 
-        if (!businessLogin) {
-            return res.status(401).json({
-                error: "Invalid email or password"
-            });
-        }
+    // same response whether or not the email exists
+    if (user && !user.isVerified) {
+      await sendOtpToEmail({ email, name: user.username });
+    }
 
-        //Compare password
+    return res.status(200).json({
+      message: "If this email is waiting for verification, a new OTP has been sent",
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
 
-        const isPasswordCorrect=await bcrypt.compare(
-          password,businessLogin.password
-        )
+// ---------- LOGIN ----------
+export const loginToBusiness = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const { password } = req.body;
 
-        if(!isPasswordCorrect){
-            return res.status(401).json({
-                error:"Invalid email and password"
-            })
-        }
-   // Access token
-        const accessToken = jwt.sign(
-            {
-                businessLoginId: businessLogin._id
-            },
-            process.env.JWT_SECRET,
-            {
-                expiresIn: "15m"
-            }
-        );
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
+    }
 
-        // Refresh token
-        const refreshToken = jwt.sign(
-            {
-                businessLoginId: businessLogin._id
-            },
-            process.env.JWT_SECRET,
-            {
-                expiresIn: "12h"
-            }
-        );
-        
+    const user = await BusinessLogin.findOne({ email }).select("+password");
+    const passwordOk = user && (await bcrypt.compare(password, user.password));
 
-        // Hash refresh token
-        const refreshTokenHash = crypto
-            .createHash("sha256")
-            .update(refreshToken)
-            .digest("hex");
+    if (!passwordOk) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
 
-        // Save session
-        await sessionModel.create({
-            businessLogin: businessLogin._id,
-            refreshTokenHash,
-            ip: req.ip,
-            userAgent: req.headers["user-agent"]
-        });
+    // correct password but the email is not verified yet: send a new OTP
+    if (!user.isVerified) {
+      try {
+        await sendOtpToEmail({ email, name: user.username });
+      } catch (err) {
+        console.log("Could not send OTP on login:", err.message);
+      }
+      return res.status(403).json({
+        error: "Please verify your email. We have sent you an OTP",
+        code: "EMAIL_NOT_VERIFIED",
+        email,
+      });
+    }
 
-        // Store refresh token in cookie
-        res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: false, // localhost
-            sameSite: "lax",
-            maxAge: 12 * 60 * 60 * 1000
-        });
+    const accessToken = await issueSession(req, res, user);
 
-        return res.status(200).json({
-            message: "Login successful",
-            businessLogin: {
-                username: businessLogin.username,
-                businessName:businessLogin.businessName,
-                mobile:businessLogin.mobile,
-                email: businessLogin.email
-            },
-            accessToken
-        });
-
-
-}catch(error){
- console.log(error);
- return res.status(500).json({
-    error:"Internal server error"
- })
-}
-}
-
-
+    return res.status(200).json({
+      message: "Login successful",
+      accessToken,
+      user: publicUser(user),
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
 
 //==========================
 //Get login details

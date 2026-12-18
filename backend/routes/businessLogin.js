@@ -1,10 +1,24 @@
 import { Router } from "express";
-import { registerBusiness,loginToBusiness,logoutFromAll,refreshToken,getLoginDetials } from "../controllers/businessLogin.js";
+import {
+  registerBusiness,
+  verifyEmail,
+  resendOtp,
+  loginToBusiness,
+  logoutFromAll,
+  refreshToken,
+  getLoginDetials,
+} from "../controllers/businessLogin.js";
+import authMiddleware from "../middlewares/authoMiddleware.js";
+import { authLimiter, otpLimiter } from "../middlewares/rateLimit.js";
+
 const router = Router();
- import authMiddleware from "../middlewares/authoMiddleware.js";
-router.post("/register",registerBusiness);
-router.post("/login",loginToBusiness);
-router.get("/logout",authMiddleware,logoutFromAll);
+
+router.post("/register", authLimiter, registerBusiness);
+router.post("/verify-email", otpLimiter, verifyEmail);
+router.post("/resend-otp", otpLimiter, resendOtp);
+router.post("/login", authLimiter, loginToBusiness);
+router.get("/logout", authMiddleware, logoutFromAll);
 router.post("/refresh", refreshToken);
-router.get("/loginDetail",authMiddleware, getLoginDetials);
+router.get("/loginDetail", authMiddleware, getLoginDetials);
+
 export default router;
