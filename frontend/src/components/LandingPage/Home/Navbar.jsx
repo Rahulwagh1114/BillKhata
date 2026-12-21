@@ -2,6 +2,7 @@ import { useState, useContext } from "react";
 import Logo from "./Logo";
 import "./Navbar.css";
 import { NavLink, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import Autho from "../../Dashboard/Autho";
 import { MyContext } from "../../../MyContext";
 
@@ -15,6 +16,16 @@ function Navbar() {
 
   const toggleMenu = () => setIsOpen((prev) => !prev);
   const closeMenu = () => setIsOpen(false);
+
+  // Dashboard click: login nahi hai to message dikhao aur login modal kholo
+  const handleDashboardClick = (e) => {
+    closeMenu();
+    if (!isLogin) {
+      e.preventDefault();
+      toast.error("Please login first", { id: "login-required" });
+      setShowAutho(true);
+    }
+  };
 
   const handleLogout = async (e) => {
     e.preventDefault();
@@ -30,9 +41,11 @@ function Navbar() {
       console.error("Logout request failed:", err);
     } finally {
       localStorage.removeItem("accessToken");
+      localStorage.removeItem("user");
       localStorage.removeItem("businessLogin");
       setIsLogin(false);
       closeMenu();
+      toast.success("Logout successful");
       navigate("/");
     }
   };
@@ -49,14 +62,15 @@ function Navbar() {
             <ul>
               <li><NavLink to="/" end onClick={closeMenu}>Home</NavLink></li>
               <li><NavLink to="/features" onClick={closeMenu}>Features</NavLink></li>
-              <li><NavLink to="/pricing"  onClick={closeMenu}>Pricing</NavLink></li>
-              <li><NavLink to="/dashboard" onClick={closeMenu}>Dashboard</NavLink></li>
+              <li><NavLink to="/pricing" onClick={closeMenu}>Pricing</NavLink></li>
+              <li><NavLink to="/dashboard" onClick={handleDashboardClick}>Dashboard</NavLink></li>
             </ul>
           </div>
 
-          <div className="authDiv"> 
+          <div className="authDiv">
             {isLogin ? (
-              <a href="#" className="loginBtn" onClick={handleLogout}><i className="fa-solid fa-user"></i>
+              <a href="#" className="loginBtn" onClick={handleLogout}>
+                <i className="fa-solid fa-user"></i>
                 Logout <i className="fa-solid fa-right-from-bracket"></i>
               </a>
             ) : (
@@ -67,7 +81,8 @@ function Navbar() {
                   e.preventDefault();
                   setShowAutho(true);
                 }}
-              ><i className="fa-solid fa-user"></i>
+              >
+                <i className="fa-solid fa-user"></i>
                 Login <i className="fa-solid fa-right-to-bracket"></i>
               </a>
             )}

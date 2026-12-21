@@ -35,16 +35,23 @@ export const sendEmail = async ({ to, subject, html, text }) => {
   }
 };
 
-export const sendOtpEmail = ({ to, name, otp }) =>
-  sendEmail({
+export const sendOtpEmail = ({ to, name, otp, purpose = "verify" }) => {
+  const isReset = purpose === "reset";
+  const title = isReset ? "Reset your password" : "Verify your email";
+  const intro = isReset
+    ? "use this code to reset your BillKhata password:"
+    : "use this code to finish creating your BillKhata account:";
+
+  return sendEmail({
     to,
-    subject: `${otp} is your BillKhata verification code`,
-    text: `Hi ${name}, your BillKhata verification code is ${otp}. It is valid for 10 minutes. If you did not request this, you can ignore this email.`,
+    subject: `${otp} is your BillKhata ${isReset ? "password reset" : "verification"} code`,
+    text: `Hi ${name}, ${intro} ${otp}. It is valid for 10 minutes. If you did not request this, you can ignore this email.`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px">
-        <h2 style="color:#141b5a;margin:0 0 12px">Verify your email</h2>
-        <p style="color:#475569">Hi ${escapeHtml(name)}, use this code to finish creating your BillKhata account:</p>
+        <h2 style="color:#141b5a;margin:0 0 12px">${title}</h2>
+        <p style="color:#475569">Hi ${escapeHtml(name)}, ${intro}</p>
         <p style="font-size:32px;letter-spacing:8px;font-weight:700;color:#4f46e5;margin:20px 0">${otp}</p>
         <p style="color:#64748b;font-size:14px">This code is valid for 10 minutes. If you did not request it, you can ignore this email.</p>
       </div>`,
   });
+};

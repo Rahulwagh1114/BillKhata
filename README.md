@@ -1,9 +1,9 @@
 # BillKhata
 
-A billing and invoicing web app for small businesses. Create invoices, track customer udhaar (credit), manage products, and send PDF bills to customers.
+A billing and invoicing web app for small businesses. Create invoices, track customer udhaar (credit), manage products, and send PDF bills to customers automatically.
 
-**Live demo:** [add your Vercel link]  
-**Backend API:** [add your Render link]
+**Live demo:** [https://bill-khata-murex.vercel.app]  
+**Backend API:** []
 
 ## Screenshots
 

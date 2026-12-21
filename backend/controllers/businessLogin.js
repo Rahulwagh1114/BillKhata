@@ -223,6 +223,67 @@ export const loginToBusiness = async (req, res) => {
   }
 };
 
+
+
+
+// ---------- FORGOT PASSWORD: sends a reset OTP ----------
+export const forgotPassword = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email" });
+    }
+
+    const user = await BusinessLogin.findOne({ email });
+
+    // same response whether or not the account exists
+    if (user?.isVerified) {
+      await sendOtpToEmail({ email, name: user.username, purpose: "reset" });
+    }
+
+    return res.status(200).json({
+      message: "If an account exists for this email, an OTP has been sent",
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+// ---------- RESET PASSWORD: checks the OTP and sets the new password ----------
+export const resetPassword = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const { otp, newPassword } = req.body;
+
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({ error: "Email, OTP and new password are required" });
+    }
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters" });
+    }
+
+    const user = await BusinessLogin.findOne({ email });
+    if (!user || !user.isVerified) {
+      return res.status(400).json({ error: "Invalid or expired OTP" });
+    }
+
+    await verifyOtp({ email, otp, purpose: "reset" });
+
+    const hashPassword = await bcrypt.hash(newPassword, 10);
+    await BusinessLogin.updateOne({ _id: user._id }, { $set: { password: hashPassword } });
+
+    // log the user out of every device
+    await sessionModel.deleteMany({ businessLogin: user._id });
+
+    return res.status(200).json({
+      message: "Password updated. Please login with your new password",
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
 //==========================
 //Get login details
 //==========================

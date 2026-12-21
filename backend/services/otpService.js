@@ -15,8 +15,12 @@ export class OtpError extends Error {
   }
 }
 
-export const sendOtpToEmail = async ({ email, name }) => {
-  const existing = await Otp.findOne({ email });
+// register OTPs use the plain email, reset OTPs use "reset:email"
+const keyFor = (email, purpose) => (purpose === "reset" ? `reset:${email}` : email);
+
+export const sendOtpToEmail = async ({ email, name, purpose = "verify" }) => {
+  const key = keyFor(email, purpose);
+  const existing = await Otp.findOne({ email: key });
 
   if (existing) {
     const waitMs =
@@ -35,10 +39,10 @@ export const sendOtpToEmail = async ({ email, name }) => {
   const otp = generateOtp();
 
   await Otp.findOneAndUpdate(
-    { email },
+    { email: key },
     {
       $set: {
-        otpHash: hashOtp(email, otp),
+        otpHash: hashOtp(key, otp),
         expiresAt: new Date(Date.now() + OTP_TTL_MS),
         attempts: 0,
         lastSentAt: new Date(),
@@ -49,22 +53,23 @@ export const sendOtpToEmail = async ({ email, name }) => {
   );
 
   try {
-    await sendOtpEmail({ to: email, name, otp });
+    await sendOtpEmail({ to: email, name, otp, purpose });
   } catch (err) {
     console.log("OTP email failed:", err.message);
-    await Otp.deleteOne({ email });
+    await Otp.deleteOne({ email: key });
     throw new OtpError("Could not send the OTP email. Please try again", 502);
   }
 };
 
-export const verifyOtp = async ({ email, otp }) => {
+export const verifyOtp = async ({ email, otp, purpose = "verify" }) => {
+  const key = keyFor(email, purpose);
+
   if (!/^\d{6}$/.test(String(otp || ""))) {
     throw new OtpError("Please enter the 6 digit OTP", 400);
   }
 
-  // atomic increment, so parallel requests cannot bypass the attempts limit
   const record = await Otp.findOneAndUpdate(
-    { email, expiresAt: { $gt: new Date() } },
+    { email: key, expiresAt: { $gt: new Date() } },
     { $inc: { attempts: 1 } },
     { returnDocument: "after" }
   );
@@ -77,7 +82,7 @@ export const verifyOtp = async ({ email, otp }) => {
     throw new OtpError("Too many wrong attempts. Please request a new OTP", 429, "OTP_LOCKED");
   }
 
-  if (!otpMatches(email, String(otp), record.otpHash)) {
+  if (!otpMatches(key, String(otp), record.otpHash)) {
     const left = MAX_ATTEMPTS - record.attempts;
     throw new OtpError(
       left > 0

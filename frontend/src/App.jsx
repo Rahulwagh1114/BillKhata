@@ -1,4 +1,5 @@
 import './App.css'
+import { Toaster } from "react-hot-toast";
 import Dashboard from './components/Dashboard/Dashboard';
 import Home from './components/LandingPage/Home/Home'
 import Hero from './components/Dashboard/Hero';
@@ -12,6 +13,7 @@ import { useState } from 'react';
 import ProtectedRoutes from './ProtectedRoutes';
 import InvoicesAll from './components/Dashboard/InvoicesAll';
 
+
 function App() {
   const [isLogin, setIsLogin] = useState(!!localStorage.getItem("accessToken"));
   const providerValues={
@@ -20,6 +22,7 @@ function App() {
   return (
     <BrowserRouter>
      <MyContext.Provider value={providerValues}>
+       <Toaster position="top-right" />
       <Routes>
         <Route path="/" element={<Home />} />
         
